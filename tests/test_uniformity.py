@@ -68,7 +68,7 @@ def test_secrets_choice_is_uniform() -> None:
 @pytest.mark.statistical
 def test_random_password_without_rule_is_uniform() -> None:
     # 5.000 password x 20 karakter = 100.000 karakter.
-    # require_each=False: lihat EXPLAIN.md, aturan "wajib tiap jenis"
+    # require_each=False: lihat docs/EXPLAIN.md, aturan "wajib tiap jenis"
     # sengaja menggeser frekuensi per karakter.
     chars = "".join(
         random_password(20, require_each=False).value for _ in range(N_SAMPLES // 20)

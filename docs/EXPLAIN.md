@@ -20,8 +20,10 @@ The web demo in `web/` is the second interface. A browser cannot import Python f
 localkey/
 ├── pyproject.toml
 ├── README.md
-├── SPEC.md
-├── EXPLAIN.md
+├── docs/
+│   ├── USAGE.md
+│   ├── SPEC.md
+│   └── EXPLAIN.md
 ├── scripts/
 │   └── check_uniformity.py
 ├── src/localkey/

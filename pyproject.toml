@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "localkey"
 version = "0.1.0"
-description = "CLI password generator dengan perhitungan entropi yang jujur"
+description = "Command-line password generator that reports the entropy of each password"
+license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []

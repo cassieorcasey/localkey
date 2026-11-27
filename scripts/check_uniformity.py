@@ -99,7 +99,7 @@ def main() -> None:
         note=(
             "hasil ini diharapkan. Aturan situs membuang kandidat tanpa angka, "
             "jadi frekuensi per karakter tidak seragam. Setiap password valid "
-            "tetap sama peluangnya (lihat EXPLAIN.md)."
+            "tetap sama peluangnya (lihat docs/EXPLAIN.md)."
         ),
     )
 
