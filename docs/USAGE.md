@@ -1,115 +1,29 @@
-# LocalKey reference
+# Command line
 
-## Language of the output
+Global options precede the command. Messages are in Indonesian.
 
-Strength labels and messages are currently in Indonesian:
-
-| Output | Meaning |
-|---|---|
-| `lemah` | weak, below 60 bits |
-| `cukup` | fair, 60 to 79 bits |
-| `kuat` | strong, 80 bits or more |
-| `error: entropi X bit di bawah ambang Y bit` | entropy X is below the threshold of Y bits |
-| `error: Panjang minimal 1.` | the length must be at least 1 |
-
-## Options for `random`
-
-| Option | Meaning |
-|---|---|
-| `-l`, `--length` | password length (default 20) |
-| `--no-lower` | leave out lowercase letters |
-| `--no-upper` | leave out uppercase letters |
-| `--no-digits` | leave out digits |
-| `--no-symbols` | leave out symbols |
-| `--exclude-ambiguous` | drop characters that are easy to misread: `0 O o 1 l I \|` |
-| `--no-require` | do not force at least one character from each enabled set |
-
-## Global options
-
-These go before the mode name, for example `localkey --strict random`.
-
-| Option | Meaning |
-|---|---|
-| `--min-bits N` | reject passwords below N bits (default 60) |
-| `--strict` | reject passwords below 80 bits |
-| `--show-entropy` | print the entropy and strength label to stderr |
-
-## Exit codes
-
-| Code | Meaning |
-|---|---|
-| 0 | success |
-| 1 | entropy below the threshold, nothing printed |
-| 2 | invalid arguments, such as a length of 0 |
-
-## How entropy is calculated
-
-LocalKey assumes the attacker knows your settings: the length, the character sets, and the rules. The only unknown is the outcome of each random choice. Entropy is then the base-2 logarithm of the number of equally likely passwords:
-
-```
-entropy = log2(number of possible passwords)
+```sh
+localkey --version
+localkey --show-entropy random -l 20
+localkey --strict random --target-bits 128 --max-length 32 --exclude-ambiguous
+localkey --explain-only random --target-bits 100 --no-symbols --forbid '<>'
+localkey --explain-only random --alphabet abcDEF234 --require-class digits --target-bits 80
+localkey --min-bits 80 --show-entropy phrase --words 7 --wordlist eff --separator -
+localkey phrase --target-bits 100 --capitalization random-initial --max-output-length 100
 ```
 
-Without rules, that is `length * log2(alphabet size)`. The full alphabet has 94 characters, so each one is worth about 6.55 bits.
+- `--min-bits` defaults to 60. Strict raises it to at least 80.
+- Random supports `--length`, `--min-length`, `--max-length`, `--no-lower`,
+  `--no-upper`, `--no-digits`, `--no-symbols`, `--exclude-ambiguous`,
+  `--forbid`, `--alphabet` and either `--no-require` or repeated
+  `--require-class` (lowercase, uppercase, digits, symbols).
+- Phrase supports `--words`, `--min-words`, `--max-words`, `--wordlist eff`,
+  `--separator`, `--capitalization none|random-initial`, `--max-output-length`.
+- Both accept `--target-bits` instead of a fixed count. The search never
+  relaxes a rule. The phrase character ceiling includes separators.
 
-By default every password must contain at least one lowercase letter, one uppercase letter, one digit, and one symbol. LocalKey enforces this with rejection sampling: it builds a full random candidate, throws it away if a set is missing, and repeats. Required characters can land anywhere, and every valid password is equally likely.
-
-The rule removes some outputs, so LocalKey counts the valid passwords exactly with inclusion-exclusion and takes the logarithm of that count. For 20 characters the rule costs under 0.5 bits.
-
-`--exclude-ambiguous` shrinks the four sets to 24, 24, 8, and 31 characters (87 in total). A 20-character password then carries 128.6 bits instead of 130.9.
-
-[EXPLAIN.md](EXPLAIN.md) walks through the formulas and the code in detail.
-
-## Randomness
-
-All randomness comes from `secrets.SystemRandom`, which reads from the operating system's cryptographic random source. Tests pass in a seeded generator instead, and that generator is never used outside the test suite.
-
-The test suite includes a chi-square goodness-of-fit test on 100,000 characters. A seeded uniform source must pass it, and a source with a 2% bias toward one character must fail it. Two further tests run the same check against `secrets.choice` and against `random_password` with the site rule turned off. Those two use real randomness and fail by chance about once in a thousand runs, so they are excluded from the default run:
-
-```bash
-pytest -m statistical
-python scripts/check_uniformity.py
-```
-
-With the site rule on, per-character frequencies are not uniform: digits appear more often than letters. That is expected. Rejection sampling discards candidates without a digit, and digits are a small share of the alphabet. What matters is that every valid password is equally likely, and that still holds. [EXPLAIN.md](EXPLAIN.md) has the full explanation.
-
-## Development and project layout
-
-```bash
-pytest                                  # 36 tests
-pytest --cov=localkey                   # with a coverage report
-pytest -m statistical                   # chi-square tests with real randomness
-ruff check . && ruff format --check .
-mypy src tests scripts
-```
-
-Project layout:
-
-```
-src/localkey/
-  entropy.py       entropy formulas, no randomness
-  generators.py    password generators, the only place randomness happens
-  cli.py           argument parsing and output
-tests/
-scripts/
-  check_uniformity.py   prints chi-square results
-  build_web.py          copies the core into web/py/ for the web demo
-web/
-  index.html, app.js, style.css   the demo page
-  bridge.js        passes options to Python and results back
-  i18n.js          English and Indonesian text
-  test/            Node tests
-```
-
-## Web demo locally
-
-```bash
-python scripts/build_web.py          # copies the core into web/py/
-python -m http.server -d web 8000    # then open http://localhost:8000
-```
-
-JavaScript tests (Node 20 or newer), run against the real Python core in Pyodide:
-
-```bash
-cd web && npm install && npm test
-```
+A successful generation writes one secret and newline to stdout.
+`--show-entropy` sends the breakdown to stderr. `--explain-only` writes
+only a plan or error to stderr. Exit 0 means success, 1 a rejected or
+impossible policy, 2 invalid arguments and 3 a runtime or resource failure.
+Help and version are informational commands.

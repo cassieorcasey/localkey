@@ -1,117 +1,114 @@
-import { CORE_FILES, generate, loadCore } from "./bridge.js";
-import { STRINGS, pickLanguage, strengthKey } from "./i18n.js";
+import {start,plan,generate} from "./bridge.js";
+import {pickLanguage,STRINGS} from "./i18n.js";
 
-const PYODIDE_VERSION = "314.0.8";
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const $ = id => document.getElementById(id);
+const val = id => $(id).value;
+const number = id => $(id).valueAsNumber;
+const checked = id => $(id).checked;
+const selection = id => [...$(id).querySelectorAll("input:checked")].map(el=>el.value);
+const phrase = () => val("mode") === "phrase";
+const adaptive = () => val("method") === "target";
+const unit = () => phrase() ? "words" : "chars";
+let ready = false, revision = 0, failed = false;
+$("lang").value = pickLanguage(navigator.language);
+const t = key => STRINGS[val("lang")][key];
 
-const $ = (id) => document.getElementById(id);
-const form = $("options");
-
-let lang = pickLanguage(navigator.language);
-let statusKey = "loading";
-let last = null; // last result from generate(), re-rendered on language switch
-let pyodide = null;
-
-function t(key) {
-  return STRINGS[lang][key];
-}
-
-function render() {
-  document.documentElement.lang = lang;
-  document.title = t("title");
-  for (const el of document.querySelectorAll("[data-i18n]")) {
-    el.textContent = t(el.dataset.i18n);
+function options() {
+  const opt = {mode:val("mode"),strict:checked("strict")};
+  const key = phrase() ? "words" : "length";
+  opt[adaptive() ? "target_bits" : key] = number("amount");
+  opt["min_"+key] = number("min");
+  opt["max_"+key] = number("max");
+  if (phrase()) {
+    opt.wordlist_id = val("list");
+    opt.separator = val("separator");
+    opt.capitalization = val("cap");
+    if (val("limit") || $("limit").validity.badInput) opt.output_max_chars = number("limit");
+  } else {
+    if (val("alphabet")) opt.alphabet = val("alphabet");
+    else opt.enabled_classes = selection("classes");
+    if (val("require") !== "default") opt.required_classes = selection("required").filter(()=>val("require")==="subset");
+    opt.exclude_ambiguous = checked("ambiguous");
+    opt.forbidden_characters = val("forbid");
   }
-  for (const btn of document.querySelectorAll("[data-lang]")) {
-    btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
+  return opt;
+}
+
+function clear() {
+  revision++;
+  $("secret").hidden = true;
+  $("secret").textContent = "";
+  $("copy").disabled = true;
+}
+
+function preview(event) {
+  clear();
+  const changed = event?.target.id;
+  if (changed === "mode") {
+    $("method").value = phrase() ? "target" : "fixed";
+    $("min").value = 1;
+    $("max").value = phrase() ? 32 : 256;
   }
-  $("status").textContent = statusKey ? t(statusKey) : "";
-  $("status").hidden = !statusKey;
-  renderResult();
-}
-
-const ERROR_KEYS = {
-  noClass: "errNoClass",
-  lengthTooShort: "errLengthTooShort",
-  other: "errGeneric",
-};
-
-function renderResult() {
-  const ok = last?.ok === true;
-  $("password").textContent = ok ? last.value : "";
-  $("copy").disabled = !ok;
-  $("meter").hidden = !ok;
-  $("error").hidden = !last || ok;
-  if (ok) {
-    const key = strengthKey(last.strength);
-    $("bits").textContent = last.entropyBits.toFixed(1);
-    $("strength").textContent = t(key);
-    $("strength").className = `strength ${key}`;
-  } else if (last) {
-    $("error").textContent = t(ERROR_KEYS[last.kind]);
-  }
-}
-
-function readOptions() {
-  const checked = (id) => $(id).checked;
-  return {
-    length: Number.parseInt($("length").value, 10) || 0,
-    lowercase: checked("lowercase"),
-    uppercase: checked("uppercase"),
-    digits: checked("digits"),
-    symbols: checked("symbols"),
-    requireEach: checked("requireEach"),
-    excludeAmbiguous: checked("excludeAmbiguous"),
-  };
-}
-
-function regenerate() {
-  last = generate(pyodide, readOptions());
-  renderResult();
-}
-
-async function start() {
-  render();
-  try {
-    const { loadPyodide } = await import(`${PYODIDE_URL}pyodide.mjs`);
-    pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
-    const files = {};
-    for (const name of CORE_FILES) {
-      const res = await fetch(`py/localkey/${name}`);
-      if (!res.ok) throw new Error(`missing py/localkey/${name}`);
-      files[name] = await res.text();
-    }
-    await loadCore(pyodide, files);
-  } catch (err) {
-    console.error(err);
-    statusKey = "loadFailed";
-    render();
+  if (changed === "mode" || changed === "method")
+    $("amount").value = adaptive() ? (phrase()?80:128) : (phrase()?7:20);
+  $("amount").step = adaptive() ? "any" : "1";
+  $("amountLabel").textContent = t(adaptive()?"target":unit());
+  $("phrase").hidden = !phrase();
+  $("random").hidden = phrase();
+  $("required").hidden = val("require") !== "subset";
+  $("classes").disabled = Boolean(val("alphabet"));
+  $("generate").disabled = true;
+  $("report").replaceChildren();
+  $("bits").textContent = "—";
+  if (!ready) {
+    $("status").textContent = t(failed?"ResourceError":"loading");
     return;
   }
-  statusKey = null;
-  form.hidden = false;
-  render();
-  regenerate();
+  const r = plan(options());
+  $("status").textContent = t(r.kind);
+  $("generate").disabled = !r.ok;
+  const add = (key,value) => {
+    const term = document.createElement("dt"), detail = document.createElement("dd");
+    term.textContent = t(key);
+    detail.textContent = value;
+    $("report").append(term,detail);
+  };
+  if (r.maximum != null) add("maximum",r.maximum.toFixed(2));
+  if (r.entropyBits == null) return;
+  $("bits").textContent = r.entropyBits.toFixed(2)+" bit · "+t(r.strength);
+  add(unit(),r.length);
+  add("size",r.size);
+  if (r.target != null) add("target",r.target);
+  for (const key of ["minimum","baseline","penalty","extra"]) add(key,r[key].toFixed(2));
 }
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  regenerate();
-});
-form.addEventListener("change", regenerate);
-
-$("copy").addEventListener("click", async () => {
-  if (last?.ok !== true) return;
-  await navigator.clipboard.writeText(last.value);
-  $("copy").textContent = t("copied");
-  setTimeout(() => ($("copy").textContent = t("copy")), 1500);
-});
-
-for (const btn of document.querySelectorAll("[data-lang]")) {
-  btn.addEventListener("click", () => {
-    lang = btn.dataset.lang;
-    render();
-  });
+function translate() {
+  document.documentElement.lang = val("lang");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  preview();
 }
-
-start();
+$("lang").addEventListener("change",translate);
+$("settings").addEventListener("input",preview);
+$("generate").addEventListener("click",()=>{
+  clear();
+  const result = generate(options());
+  $("status").textContent = t(result.kind);
+  if (!result.ok) return;
+  $("secret").textContent = result.value;
+  $("secret").hidden = false;
+  $("copy").disabled = false;
+});
+$("copy").addEventListener("click",async ()=>{
+  if ($("copy").disabled) return;
+  const pending = revision;
+  try {
+    await navigator.clipboard.writeText($("secret").textContent);
+    if (revision===pending) $("status").textContent=t("copied");
+  } catch {
+    if (revision===pending) $("status").textContent=t("failed");
+  }
+});
+window.addEventListener("pagehide",clear);
+translate();
+try { await start(); ready=true; } catch { failed=true; }
+preview();

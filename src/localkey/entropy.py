@@ -12,8 +12,21 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 from fractions import Fraction
 from itertools import combinations
+
+
+@dataclass(frozen=True)
+class EntropyReport:
+    model: str
+    possibilities: int
+    baseline_bits: float
+    constraint_penalty_bits: float
+    randomization_bits: float
+    final_bits: float
+    acceptance_probability: float = 1.0
+
 
 MIN_BITS = 60.0
 STRONG_BITS = 80.0
@@ -47,7 +60,9 @@ def permutation_entropy(item_count: int) -> float:
     return math.log2(math.factorial(item_count))
 
 
-def valid_count(class_sizes: Sequence[int], length: int) -> int:
+def valid_count(
+    class_sizes: Sequence[int], length: int, *, alphabet_size: int | None = None
+) -> int:
     """Jumlah string sepanjang `length` yang memuat minimal satu karakter
     dari setiap kelas.
 
@@ -58,9 +73,13 @@ def valid_count(class_sizes: Sequence[int], length: int) -> int:
 
     Semua aritmetika integer, jadi hasilnya eksak.
     """
-    if any(size < 1 for size in class_sizes):
+    if type(length) is not int or not 1 <= length <= 256 or len(class_sizes) > 4:
+        raise ValueError("Batas panjang atau kelas tidak valid")
+    if any(type(size) is not int or size < 1 for size in class_sizes):
         raise ValueError("setiap kelas minimal berisi 1 karakter")
-    total = sum(class_sizes)
+    total = sum(class_sizes) if alphabet_size is None else alphabet_size
+    if type(total) is not int or total < max(1, sum(class_sizes)):
+        raise ValueError("Alfabet tidak valid")
     count = 0
     for r in range(len(class_sizes) + 1):
         for subset in combinations(class_sizes, r):
@@ -93,3 +112,24 @@ def strength_label(bits: float) -> str:
     if bits < STRONG_BITS:
         return "cukup"
     return "kuat"
+
+
+def report(
+    mode: str, size: int, required: list[int], length: int, case: bool
+) -> EntropyReport:
+    count = valid_count(required, length, alphabet_size=size)
+    if count < 1:
+        raise ValueError("Ruang kosong")
+    free = size**length
+    extra = length if case else 0
+    baseline = math.log2(free)
+    final = count << extra
+    return EntropyReport(
+        mode,
+        final,
+        baseline,
+        baseline - math.log2(count),
+        float(extra),
+        math.log2(final),
+        count / free,
+    )

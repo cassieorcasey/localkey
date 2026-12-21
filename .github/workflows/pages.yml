@@ -1,40 +1,80 @@
-name: Deploy web demo
-
+name: Chipper checks and Pages
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  build:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev]"
+      - run: pytest
+      - run: pytest -m statistical
+      - run: ruff check . && ruff format --check .
+      - run: mypy src tests scripts
+      - name: Reproduce EFF derivative from source
+        run: |
+          curl --fail --location https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt -o "$RUNNER_TEMP/eff.txt"
+          python scripts/build_wordlist.py "$RUNNER_TEMP/eff.txt"
+          git diff --exit-code -- src/localkey/data
+      - run: python -m build
+      - name: Wheel smoke test
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install --no-deps dist/*.whl
+          "$RUNNER_TEMP/clean/bin/python" -I -c "from localkey import *; assert generate(PhraseRequest()).plan.effective_length == 7"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.python }}
+          path: dist/
+  browser:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Copy the Python core into the page
-        run: python scripts/build_web.py
-      - name: Collect only the files the page needs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm --prefix web ci --ignore-scripts
+      - run: |
+          python scripts/build_web.py
+          python scripts/build_web.py --site
+          diff -r web/py _site/py
+          diff -r web/runtime _site/runtime
+      - run: npm --prefix web test
+      - name: Chromium smoke test
         run: |
-          mkdir _site
-          cp web/index.html web/app.js web/bridge.js web/i18n.js web/style.css _site/
-          cp -r web/py _site/py
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python -m http.server 8000 --bind 127.0.0.1 --directory _site &
+          node web/test/e2e.mjs
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: _site
-
   deploy:
-    needs: build
+    needs: [python, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages

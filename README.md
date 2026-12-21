@@ -1,90 +1,61 @@
-# LocalKey
+# LocalKey · Chipper 1.0
 
-A command-line password generator written in Python. It reports the entropy of every password it makes and refuses to print one below 60 bits.
+Generate locally. Measure precisely.
 
-LocalKey runs entirely on your machine. It has no network code, no storage, and no logging. The only dependency of the core package is the Python standard library.
+LocalKey 1.0.0 generates random passwords and passphrases, or previews the
+smallest length that meets an entropy target. The Python 3.10+ core uses
+only the standard library. The browser loads the same core through Pyodide.
 
-## Example
+## Try a preview
 
-```console
-$ localkey --show-entropy random -l 16
-BSCg]7dIlk.5zu,_
-104.6 bit (kuat)
-
-$ localkey --show-entropy random -l 16 --exclude-ambiguous
-h/`9UpTX8DPivX?_
-102.7 bit (kuat)
-
-$ localkey --show-entropy random -l 20 --no-symbols
-lmeWE1uDZpWuZV7yL0KA
-119.0 bit (kuat)
-
-$ localkey random -l 8
-error: entropi 51.3 bit di bawah ambang 60 bit. Tambah panjang atau jenis karakter.
+```sh
+python -m pip install .
+localkey --explain-only random --target-bits 128
+localkey --explain-only phrase --target-bits 100
 ```
 
-The password goes to stdout. The entropy line and any error go to stderr, so `localkey random | clip` (Windows) or `localkey random | pbcopy` (macOS) copies only the password.
+With defaults the first plan needs 20 characters (130.93 bits) and the
+second needs eight words (103.40 bits). Omit `--explain-only` to generate
+one secret on stdout. Terminals and clipboard managers can retain it.
 
-The default length is 20. The last command above printed nothing and exited with code 1, because 8 characters give 51.3 bits.
+```python
+from localkey import RandomRequest, PhraseRequest, plan, generate
 
-Messages are currently in Indonesian: `lemah` is weak, `cukup` fair and `kuat` strong. All options and exit codes are in [docs/USAGE.md](docs/USAGE.md).
-
-**[Web demo](https://cassieorcasey.github.io/localkey/)** (English and Indonesian). It runs the same `entropy.py` and `generators.py` in the browser through [Pyodide](https://pyodide.org), so there is no JavaScript rewrite and no server. It shows weak passwords with a warning instead of refusing them.
-
-## Install
-
-LocalKey needs Python 3.10 or newer. It is not on PyPI yet, so install it from a clone or an unzipped copy of the repository.
-
-Run these commands from the folder that contains `pyproject.toml`.
-
-macOS and Linux:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
+policy = RandomRequest(target_bits=128, max_length=32, exclude_ambiguous=True)
+preview = plan(policy)
+assert preview.accepted
+result = generate(PhraseRequest(words=7, separator="-"))
+# Consume result.value privately. Do not log or serialize the result.
 ```
 
-Windows (PowerShell):
+Entropy describes the generator distribution under known rules. It
+cannot rate an arbitrary password or the security of an account.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-```
+## Development
 
-The `[dev]` extra adds pytest, ruff, mypy, and scipy. If you only want the generator, use `pip install -e .`.
-
-If PowerShell refuses to run the activation script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again.
-
-## Design decisions
-
-- **Entropy assumes the attacker knows the settings.** The only unknown is each random choice, so entropy is `log2` of the number of equally likely passwords.
-- **Required character sets use rejection sampling.** A candidate missing a set is discarded and rebuilt, so every valid password stays equally likely. The entropy counts only valid passwords, using inclusion-exclusion.
-- **One random source.** Passwords come from `secrets.SystemRandom`. Seeded generators appear only in tests.
-
-## Limitations
-
-- Version 0.1.0 generates random passwords only. There is no passphrase mode and no clipboard command.
-- It is not on PyPI.
-
-## Tests
-
-```bash
-pytest                    # default suite
-pytest -m statistical     # chi-square tests with real randomness
-ruff check . && ruff format --check .
+```sh
+python -m pip install -e ".[dev]"
+pytest
+pytest -m statistical
+ruff check .
+ruff format --check .
 mypy src tests scripts
+python -m build
+npm --prefix web ci --ignore-scripts
+python scripts/build_web.py
+npm --prefix web test
+python -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-## Documentation
+Use Node 24 for the web tests. Visit http://127.0.0.1:8000 locally.
+`--core-only` builds the Python assets without a JS runtime for inspection.
+`--site` creates the deployment directory in a clean checkout. The Pages
+workflow includes a Chromium test and deploys only after both jobs pass.
 
-| File | Contents |
-|---|---|
-| [docs/USAGE.md](docs/USAGE.md) | options, exit codes, entropy, randomness tests, project layout |
-| [docs/SPEC.md](docs/SPEC.md) | requirements and design decisions, including planned modes |
-| [docs/EXPLAIN.md](docs/EXPLAIN.md) | a file-by-file walkthrough of the code |
+[Usage](docs/USAGE.md) · [API](docs/SPEC.md) · [Math](docs/EXPLAIN.md) ·
+[Threat model](docs/THREAT_MODEL.md) · [Migration](docs/MIGRATION.md) ·
+[Changes](docs/CHANGELOG.md)
 
-## License
-
-[MIT](LICENSE)
+MIT code. The [adapted EFF list](src/localkey/data/wordlists/LICENSES/EFF.txt)
+is licensed separately under CC BY 4.0. Pyodide is distributed under
+[MPL 2.0](web/licenses/Pyodide.txt).

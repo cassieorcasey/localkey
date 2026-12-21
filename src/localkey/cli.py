@@ -1,84 +1,145 @@
-"""Antarmuka baris perintah. Hanya urusan input/output, tanpa logika acak.
-
-Versi ini baru punya subcommand `random`. Mode `phrase` dan `anchor`
-menyusul di tahap 3 dan 4.
-"""
-
-from __future__ import annotations
+"""CLI Chipper. Diagnostik selalu ke stderr."""
 
 import argparse
 import sys
 from collections.abc import Sequence
+from typing import NoReturn
 
-from . import entropy
-from .generators import random_password
+from . import GenerationPlan, PhraseRequest, RandomRequest, __version__, generate, plan
+from .errors import InvalidPolicy, PolicyError
+from .policy import CLASSES
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        self.exit(2, "Argumen tidak valid. Gunakan --help untuk melihat opsi.\n")
+
+
+FLAGS = {
+    "lower": "lowercase",
+    "upper": "uppercase",
+    "digits": "digits",
+    "symbols": "symbols",
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="localkey", description="LocalKey: password generator."
+    parser = Parser(
+        prog="localkey",
+        description="Buat password atau frasa secara lokal.",
+        allow_abbrev=False,
     )
     parser.add_argument(
-        "--min-bits",
-        type=float,
-        default=entropy.MIN_BITS,
-        help="tolak hasil di bawah ambang ini (default 60)",
+        "--version", action="version", version=f"LocalKey {__version__} (Chipper 1.0)"
     )
     parser.add_argument(
-        "--strict", action="store_true", help="naikkan ambang ke 80 bit"
+        "--min-bits", type=float, default=60, help="ambang minimum (default 60)"
+    )
+    parser.add_argument("--strict", action="store_true", help="minimal 80 bit")
+    parser.add_argument(
+        "--show-entropy", action="store_true", help="tampilkan rincian entropi"
     )
     parser.add_argument(
-        "--show-entropy", action="store_true", help="tampilkan entropi ke stderr"
+        "--explain-only", action="store_true", help="pratinjau tanpa password"
     )
     sub = parser.add_subparsers(dest="mode", required=True)
-
-    rand = sub.add_parser("random", help="password acak penuh")
-    rand.add_argument("-l", "--length", type=int, default=20)
-    rand.add_argument("--no-lower", action="store_true")
-    rand.add_argument("--no-upper", action="store_true")
-    rand.add_argument("--no-digits", action="store_true")
-    rand.add_argument("--no-symbols", action="store_true")
-    rand.add_argument(
-        "--exclude-ambiguous",
-        action="store_true",
-        help="buang karakter yang mudah tertukar: 0 O o 1 l I |",
+    rand = sub.add_parser("random", help="karakter acak", allow_abbrev=False)
+    phrase = sub.add_parser("phrase", help="frasa dari daftar EFF", allow_abbrev=False)
+    for command, key, limit in [(rand, "length", 256), (phrase, "words", 32)]:
+        group = command.add_mutually_exclusive_group()
+        group.add_argument(
+            "--target-bits", type=float, help="cari panjang terkecil untuk target"
+        )
+        group.add_argument(
+            *(["-l", "--length"] if key == "length" else ["--words"]), type=int
+        )
+        command.add_argument("--min-" + key, type=int, default=1)
+        command.add_argument("--max-" + key, type=int, default=limit)
+    for key in FLAGS:
+        rand.add_argument("--no-" + key, action="store_true")
+    rand.add_argument("--exclude-ambiguous", action="store_true")
+    group = rand.add_mutually_exclusive_group()
+    group.add_argument("--no-require", action="store_true")
+    group.add_argument("--require-class", action="append", choices=tuple(CLASSES))
+    rand.add_argument("--alphabet")
+    rand.add_argument("--forbid", default="")
+    phrase.add_argument("--wordlist", default="eff")
+    phrase.add_argument("--separator", default="-")
+    phrase.add_argument(
+        "--capitalization", default="none", choices=("none", "random-initial")
     )
-    rand.add_argument(
-        "--no-require",
-        action="store_true",
-        help="jangan wajibkan minimal satu karakter per jenis",
-    )
+    phrase.add_argument("--max-output-length", type=int)
     return parser
 
 
+def request(a: argparse.Namespace) -> RandomRequest | PhraseRequest:
+    if a.mode == "phrase":
+        return PhraseRequest(
+            words=a.words,
+            min_words=a.min_words,
+            max_words=a.max_words,
+            output_max_chars=a.max_output_length,
+            separator=a.separator,
+            capitalization=a.capitalization,
+            wordlist_id=a.wordlist,
+            minimum_bits=a.min_bits,
+            strict=a.strict,
+            target_bits=a.target_bits,
+        )
+    active = tuple(name for flag, name in FLAGS.items() if not getattr(a, "no_" + flag))
+    required = (
+        () if a.no_require else tuple(a.require_class) if a.require_class else None
+    )
+    return RandomRequest(
+        length=a.length,
+        min_length=a.min_length,
+        max_length=a.max_length,
+        alphabet=a.alphabet,
+        forbidden_characters=a.forbid,
+        exclude_ambiguous=a.exclude_ambiguous,
+        required_classes=required,
+        enabled_classes=active if len(active) != 4 else None,
+        minimum_bits=a.min_bits,
+        strict=a.strict,
+        target_bits=a.target_bits,
+    )
+
+
+def explain(p: GenerationPlan) -> None:
+    h = p.entropy
+    unit = "kata" if p.mode == "phrase" else "karakter"
+    target = "-" if p.target_bits is None else f"{p.target_bits:g}"
+    print(
+        f"{p.mode} | {p.effective_length} {unit} | pilihan {p.pool_size}\n"
+        f"Dasar {h.baseline_bits:.2f} | penalti {h.constraint_penalty_bits:.2f} | "
+        f"tambahan {h.randomization_bits:.2f}\n"
+        f"Entropi {h.final_bits:.2f} bit ({p.strength}) | target {target} | "
+        f"ambang {p.minimum_bits:g} | "
+        f"{'diterima' if p.accepted else 'ditolak'}",
+        file=sys.stderr,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    min_bits = entropy.STRONG_BITS if args.strict else args.min_bits
-
+    a = build_parser().parse_args(argv)
     try:
-        result = random_password(
-            args.length,
-            lowercase=not args.no_lower,
-            uppercase=not args.no_upper,
-            digits=not args.no_digits,
-            symbols=not args.no_symbols,
-            require_each=not args.no_require,
-            exclude_ambiguous=args.exclude_ambiguous,
-        )
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-    if result.entropy_bits < min_bits:
+        r = request(a)
+        if a.explain_only:
+            p = plan(r)
+            explain(p)
+            return 0 if p.accepted else 1
+        result = generate(r)
+        if a.show_entropy:
+            explain(result.plan)
+        print(result.value)
+        return 0
+    except PolicyError as exc:
+        print(str(exc), file=sys.stderr)
+        if exc.maximum_bits is not None:
+            print(f"Maksimum {exc.maximum_bits:.2f} bit", file=sys.stderr)
+        return 2 if isinstance(exc, InvalidPolicy) else 1
+    except Exception:
         print(
-            f"error: entropi {result.entropy_bits:.1f} bit di bawah ambang "
-            f"{min_bits:.0f} bit. Tambah panjang atau jenis karakter.",
-            file=sys.stderr,
+            "Generasi gagal. Periksa sumber acak dan berkas aplikasi.", file=sys.stderr
         )
-        return 1
-
-    # Password ke stdout, info ke stderr: `localkey random | pbcopy` tetap bersih.
-    print(result.value)
-    if args.show_entropy:
-        print(f"{result.entropy_bits:.1f} bit ({result.strength})", file=sys.stderr)
-    return 0
+        return 3

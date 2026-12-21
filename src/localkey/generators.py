@@ -66,6 +66,13 @@ def random_password(
     Jika `exclude_ambiguous` aktif, karakter di AMBIGUOUS dibuang dari setiap
     kelas sebelum memilih. Entropi dihitung dari ukuran kelas setelah dibuang.
     """
+    if (
+        type(length) is not int
+        or not 1 <= length <= 256
+        or type(max_attempts) is not int
+        or not 1 <= max_attempts <= 10000
+    ):
+        raise ValueError("Batas panjang atau percobaan tidak valid")
     enabled = [
         cls
         for cls, on in (
@@ -91,13 +98,9 @@ def random_password(
     alphabet = "".join(enabled)
     class_sets = [frozenset(cls) for cls in enabled]
 
-    for _ in range(max_attempts):
-        candidate = "".join(source.choice(alphabet) for _ in range(length))
-        if not require_each or _covers_all(candidate, class_sets):
-            break
-    else:
-        raise RuntimeError("Gagal memenuhi aturan setelah batas percobaan.")
-
+    candidate = sample(
+        alphabet, class_sets if require_each else [], length, source, max_attempts
+    )
     if require_each:
         bits = entropy.rule_constrained_entropy([len(c) for c in enabled], length)
     else:
@@ -112,3 +115,33 @@ def _without_ambiguous(chars: str) -> str:
 def _covers_all(candidate: str, class_sets: list[frozenset[str]]) -> bool:
     chars = set(candidate)
     return all(chars & cls for cls in class_sets)
+
+
+def sample(
+    alphabet: str,
+    required: list[frozenset[str]],
+    length: int,
+    source: RandomSource,
+    attempts: int = 10000,
+) -> str:
+    for _ in range(attempts):
+        candidate = "".join(source.choice(alphabet) for _ in range(length))
+        if _covers_all(candidate, required):
+            return candidate
+    raise RuntimeError("Batas percobaan tercapai.")
+
+
+def phrase(
+    words: tuple[str, ...],
+    length: int,
+    separator: str,
+    capitalize: bool,
+    source: RandomSource,
+) -> str:
+    result = []
+    for _ in range(length):
+        word = source.choice(words)
+        if capitalize and source.choice("01") == "1":
+            word = word.capitalize()
+        result.append(word)
+    return separator.join(result)

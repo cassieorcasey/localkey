@@ -9,7 +9,7 @@ def test_random_prints_password_only_on_stdout(
     assert main(["--show-entropy", "random", "-l", "20"]) == 0
     out, err = capsys.readouterr()
     assert len(out.strip()) == 20
-    assert "bit" in err and "bit" not in out
+    assert "bit" in err and out.count("\n") == 1
 
 
 def test_below_threshold_is_rejected(capsys: pytest.CaptureFixture[str]) -> None:

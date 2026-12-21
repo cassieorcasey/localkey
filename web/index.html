@@ -1,60 +1,56 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LocalKey web demo</title>
-  <meta name="description" content="LocalKey password generator: Python running in your browser with Pyodide.">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LocalKey · Chipper 1.0</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
 </head>
-<body>
-  <main>
-    <header>
-      <h1 data-i18n="title">LocalKey web demo</h1>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="id">ID</button>
-      </div>
-    </header>
-    <p class="tagline" data-i18n="tagline"></p>
-
-    <p id="status" role="status" data-i18n="loading"></p>
-
-    <form id="options" hidden>
-      <label class="length">
-        <span data-i18n="length"></span>
-        <input id="length" type="number" min="1" max="128" value="20" required>
-      </label>
-
-      <fieldset>
-        <label><input type="checkbox" id="lowercase" checked> <span data-i18n="lower"></span></label>
-        <label><input type="checkbox" id="uppercase" checked> <span data-i18n="upper"></span></label>
-        <label><input type="checkbox" id="digits" checked> <span data-i18n="digits"></span></label>
-        <label><input type="checkbox" id="symbols" checked> <span data-i18n="symbols"></span></label>
-      </fieldset>
-
-      <label><input type="checkbox" id="excludeAmbiguous"> <span data-i18n="excludeAmbiguous"></span></label>
-      <label><input type="checkbox" id="requireEach" checked> <span data-i18n="requireEach"></span></label>
-
-      <section class="result" aria-live="polite">
-        <output id="password"></output>
-        <p id="error" class="error" hidden></p>
-        <p id="meter" hidden>
-          <span data-i18n="entropy"></span>: <strong id="bits"></strong>
-          <span data-i18n="bits"></span> · <span id="strength" class="strength"></span>
-        </p>
-        <div class="actions">
-          <button type="submit" data-i18n="generate"></button>
-          <button type="button" id="copy" data-i18n="copy"></button>
-        </div>
-      </section>
-    </form>
-
-    <footer>
-      <p data-i18n="privacyNote"></p>
-      <p><a href="https://github.com/" id="source" data-i18n="source"></a></p>
-    </footer>
-  </main>
-</body>
-</html>
+<body><main>
+<header><h1>LocalKey</h1><span>Chipper 1.0</span>
+<select id="lang" aria-label="Language / Bahasa"><option value="en">English</option><option value="id">Indonesia</option></select></header>
+<p data-t="tag"></p>
+<section id="settings">
+<div class="grid">
+<label><span data-t="mode"></span><select id="mode"><option value="random" data-t="random"></option><option value="phrase" data-t="phrase"></option></select></label>
+<label><span data-t="method"></span><select id="method"><option value="fixed" data-t="fixed"></option><option value="target" data-t="target"></option></select></label>
+<label><span id="amountLabel"></span><input type="number" id="amount" min="1" value="20"></label>
+</div>
+<div id="random">
+<fieldset id="classes"><legend data-t="classes"></legend>
+<label><input type="checkbox" checked value="lowercase"> a–z</label>
+<label><input type="checkbox" checked value="uppercase"> A–Z</label>
+<label><input type="checkbox" checked value="digits"> 0–9</label>
+<label><input type="checkbox" checked value="symbols"> !@#</label></fieldset>
+<label><input type="checkbox" id="ambiguous"> <span data-t="ambiguous"></span></label>
+<label><span data-t="require"></span><select id="require"><option value="default" data-t="default"></option><option value="none" data-t="none"></option><option value="subset" data-t="subset"></option></select></label>
+<fieldset hidden id="required"><legend data-t="subset"></legend>
+<label><input type="checkbox" value="lowercase"> a–z</label>
+<label><input type="checkbox" value="uppercase"> A–Z</label>
+<label><input type="checkbox" value="digits"> 0–9</label>
+<label><input type="checkbox" value="symbols"> !@#</label></fieldset>
+<details><summary data-t="advanced"></summary>
+<label><span data-t="custom"></span><input id="alphabet" autocomplete="off" maxlength="94"></label>
+<label><span data-t="forbid"></span><input id="forbid" autocomplete="off"></label></details>
+</div>
+<div id="phrase" hidden>
+<label><span data-t="list"></span><select id="list"><option value="eff">EFF · 7,776</option></select></label>
+<div class="grid">
+<label><span data-t="separator"></span><input id="separator" maxlength="1" value="-"></label>
+<label><span data-t="cap"></span><select id="cap"><option value="none" data-t="none"></option><option value="random-initial" data-t="initial"></option></select></label>
+<label><span data-t="limit"></span><input type="number" id="limit" min="1"></label>
+</div></div>
+<details><summary data-t="bounds"></summary><div class="grid">
+<label><span data-t="min"></span><input id="min" type="number" value="1"></label>
+<label><span data-t="max"></span><input id="max" type="number" value="256"></label></div>
+<label><input type="checkbox" id="strict"> <span data-t="strict"></span></label></details>
+</section>
+<section class="report"><strong id="bits">—</strong><dl id="report"></dl>
+<p role="status" id="status">…</p></section>
+<div class="actions"><button id="generate" data-t="generate" disabled></button>
+<button id="copy" data-t="copy" disabled></button></div>
+<pre id="secret" tabindex="0" hidden></pre>
+<footer><p data-t="privacy"></p><a href="py/localkey/data/wordlists/LICENSES/EFF.txt">EFF · CC BY 4.0</a> · <a href="runtime/LICENSE.txt">Pyodide · MPL 2.0</a> · <a href="https://github.com/cassieorcasey/localkey" data-t="source"></a></footer>
+</main></body></html>

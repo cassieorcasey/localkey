@@ -1,0 +1,5 @@
+include scripts/build_wordlist.py scripts/build_web.py scripts/check_uniformity.py
+recursive-include docs *.md
+include web/package-lock.json web/package.json web/index.html web/*.js web/style.css
+recursive-include web/licenses *.txt
+recursive-include web/test *.mjs

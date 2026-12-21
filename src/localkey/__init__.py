@@ -1,6 +1,25 @@
-"""LocalKey: password generator dengan entropi yang dihitung jujur."""
+"""LocalKey | Chipper 1.0"""
 
+from .engine import generate
 from .generators import Result, random_password
+from .models import (
+    EntropyReport,
+    GenerationPlan,
+    GenerationResult,
+    PhraseRequest,
+    RandomRequest,
+)
+from .planner import plan
 
-__all__ = ["Result", "random_password"]
-__version__ = "0.1.0"
+__version__ = "1.0.0"
+__all__ = [
+    "Result",
+    "random_password",
+    "RandomRequest",
+    "PhraseRequest",
+    "EntropyReport",
+    "GenerationPlan",
+    "GenerationResult",
+    "generate",
+    "plan",
+]
