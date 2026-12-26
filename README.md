@@ -90,8 +90,6 @@ result = generate(PhraseRequest(words=7, separator="-"))
 
 Measured locally on CPython 3.14.7 (Windows 11, 30 warm operations per scenario). Full methodology and stress-test details are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
-[docs/assets/benchmark-p95.svg]
-
 | Scenario | Plan + generate p95 | Memo states | Result |
 | :--- | ---: | ---: | :--- |
 | Default length 20 | 6.977 ms | 270 | accepted |
@@ -231,8 +229,6 @@ result = generate(PhraseRequest(words=7, separator="-"))
 ### Performa
 
 Diukur secara lokal pada CPython 3.14.7 (Windows 11, 30 operasi hangat per skenario). Metodologi lengkap dan uji beban tersedia di [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
-
-[docs/assets/benchmark-p95.svg]
 
 | Skenario | Plan + generate p95 | Memo states | Hasil |
 | :--- | ---: | ---: | :--- |
