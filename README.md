@@ -2,10 +2,12 @@
 
 Generate cryptographically random passwords and EFF-derived passphrases locally with exact constrained entropy accounting. Zero runtime dependencies on Python 3.10+; runs in the browser via Pyodide.
 
-[https://img.shields.io/badge/python-%3E%3D3.10-blue?style=flat-square]
-[https://img.shields.io/badge/version-1.1.0-lightgrey?style=flat-square]
-[https://img.shields.io/badge/runtime_deps-0-brightgreen?style=flat-square]
-[https://img.shields.io/badge/release-Chipper_1.1-informational?style=flat-square]
+<p>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-%3E%3D3.10-blue?style=flat-square" />
+  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-lightgrey?style=flat-square" />
+  <img alt="Runtime deps 0" src="https://img.shields.io/badge/runtime_deps-0-brightgreen?style=flat-square" />
+  <img alt="Release Chipper 1.1" src="https://img.shields.io/badge/release-Chipper_1.1-informational?style=flat-square" />
+</p>
 
 [English](#english) · [Bahasa Indonesia](#bahasa-indonesia)
 
