@@ -101,8 +101,11 @@ def class_limits(a: argparse.Namespace) -> tuple[ClassLimit, ...]:
                 )
             n = int(number.lstrip("0") or "0")
             existing = values.setdefault(name, {})
-            if n > 256 or kind in existing or "exact" in existing or (
-                kind == "exact" and existing
+            if (
+                n > 256
+                or kind in existing
+                or "exact" in existing
+                or (kind == "exact" and existing)
             ):
                 raise InvalidPolicy(
                     "Kuota kelas tidak valid.", reason_code="invalid_quota"

@@ -74,7 +74,8 @@ def main() -> None:
         "stress": RandomRequest(
             length=256,
             class_limits=(
-                ClassLimit("digits", 128, 128), ClassLimit("uppercase", 64, 64)
+                ClassLimit("digits", 128, 128),
+                ClassLimit("uppercase", 64, 64),
             ),
         ),
         "phrase": PhraseRequest(),

@@ -36,9 +36,9 @@ def test_init_exports_random_password(tmp_path: Path) -> None:
             f"""
 import sys
 from pathlib import Path
-sys.path.insert(0, {str(tmp_path / 'py')!r})
+sys.path.insert(0, {str(tmp_path / "py")!r})
 import localkey
-assert Path(localkey.__file__).parent == Path({str(tmp_path / 'py/localkey')!r})
+assert Path(localkey.__file__).parent == Path({str(tmp_path / "py/localkey")!r})
 assert localkey.random_password(length=12).value
 """,
         ],

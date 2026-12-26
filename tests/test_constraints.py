@@ -20,15 +20,14 @@ def test_rank_bijection(alphabet: str) -> None:
         (ClassLimit("lowercase", 0, 0),),
     ]
     for limits in policies:
-        policy = normalize_random(
-            RandomRequest(alphabet=alphabet, class_limits=limits)
-        )
+        policy = normalize_random(RandomRequest(alphabet=alphabet, class_limits=limits))
         counter = Counter(policy)
         for length in range(1, 6):
             expected = set()
             for chars in itertools.product(alphabet, repeat=length):
                 if all(
-                    limit.min_count <= sum(c in CLASSES[limit.name] for c in chars)
+                    limit.min_count
+                    <= sum(c in CLASSES[limit.name] for c in chars)
                     <= (limit.max_count if limit.max_count is not None else length)
                     for limit in limits
                 ):

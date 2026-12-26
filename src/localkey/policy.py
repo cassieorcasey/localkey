@@ -112,9 +112,7 @@ def normalize_random(r: RandomRequest) -> NormalizedPolicy:
             )
         limits[limit.name] = limit
     pool, required = random_pool(r)
-    groups = tuple(
-        "".join(c for c in pool if c in chars) for chars in CLASSES.values()
-    )
+    groups = tuple("".join(c for c in pool if c in chars) for chars in CLASSES.values())
     mins: list[int] = []
     maxs: list[int] = []
     for name, group in zip(CLASSES, groups, strict=True):

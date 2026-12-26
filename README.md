@@ -22,7 +22,9 @@ one secret on stdout. Terminals and clipboard managers can retain it.
 from localkey import ClassLimit, RandomRequest, PhraseRequest, plan, generate
 
 policy = RandomRequest(
-    target_bits=128, max_length=32, exclude_ambiguous=True,
+    target_bits=128,
+    max_length=32,
+    exclude_ambiguous=True,
     class_limits=(ClassLimit("digits", 4, 4),),
 )
 preview = plan(policy)

@@ -37,8 +37,13 @@ class Counter:
         return self.normalize(length, self.policy.mins, self.policy.maxs)
 
     def normalize(self, r: int, lo: Counts, hi: Counts) -> State:
-        return r, lo, tuple(
-            min(h, r) if a else 0 for h, a in zip(hi, self.policy.sizes, strict=True)
+        return (
+            r,
+            lo,
+            tuple(
+                min(h, r) if a else 0
+                for h, a in zip(hi, self.policy.sizes, strict=True)
+            ),
         )
 
     def children(self, state: State) -> list[tuple[int, State]]:
@@ -62,7 +67,7 @@ class Counter:
     def feasible(state: State) -> bool:
         r, lo, hi = state
         return sum(lo) <= r <= sum(hi) and all(
-            l <= h for l, h in zip(lo, hi, strict=True)
+            lower <= upper for lower, upper in zip(lo, hi, strict=True)
         )
 
     @staticmethod
