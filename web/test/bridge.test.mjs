@@ -19,6 +19,17 @@ test("CPython parity and preview",()=>{
   const f=generate({mode:"phrase",target_bits:100});
   assert.ok(f.ok && f.value.split("-").length===8 && Math.abs(f.entropyBits-103.39850002884624)<1e-10);
 });
+test("quota dispatch and exact decimal possibilities",()=>{
+  const opts={mode:"random",length:24,class_limits:[{name:"digits",min_count:4,max_count:4}]};
+  const p=plan(opts);
+  assert.ok(p.ok && p.strategy==="exact-unrank" && typeof p.possibilities==="string");
+  assert.ok(!("value" in p));
+  const r=generate(opts);
+  assert.ok(r.ok && (r.value.match(/\d/g)||[]).length===4);
+  const bad=generate({mode:"random",class_limits:[{name:"digits",min_count:true}]});
+  assert.equal(bad.reason,"invalid_quota");
+  assert.ok(!("value" in bad));
+});
 test("refuse weak and invalid requests",()=>{
   for (const [length,kind] of [[8,"BelowMinimumEntropy"],[257,"InvalidPolicy"],[NaN,"InvalidPolicy"],[2,"UnsatisfiablePolicy"]]){
     const r=generate({mode:"random",length});

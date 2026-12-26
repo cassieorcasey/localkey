@@ -1,3 +1,13 @@
+# Moving from Chipper 1.0
+
+RandomRequest accepts keyword-only class_limits with ClassLimit objects. Existing
+request fields, entropy, thresholds and legacy three-file API remain compatible.
+Modern random generation calls secrets.randbelow via draw_rank instead of the
+legacy choice source. Tests injecting a modern RNG should patch draw_rank.
+The browser manifest and package must be updated together to 1.1.0. Dispatch
+accepts optional class_limits objects for random only and adds strategy, margins,
+reason codes on errors, and decimal-string possibilities. The UI layout and controls are unchanged; its version label is updated.
+
 # Moving from 0.1.0
 
 Keep global CLI flags before the command. Metadata now spans multiple lines.

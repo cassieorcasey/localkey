@@ -5,8 +5,16 @@ import sys
 from collections.abc import Sequence
 from typing import NoReturn
 
-from . import GenerationPlan, PhraseRequest, RandomRequest, __version__, generate, plan
-from .errors import InvalidPolicy, PolicyError
+from . import (
+    ClassLimit,
+    GenerationPlan,
+    PhraseRequest,
+    RandomRequest,
+    __version__,
+    generate,
+    plan,
+)
+from .errors import InvalidPolicy, PolicyError, ResourceError
 from .policy import CLASSES
 
 
@@ -30,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
         allow_abbrev=False,
     )
     parser.add_argument(
-        "--version", action="version", version=f"LocalKey {__version__} (Chipper 1.0)"
+        "--version", action="version", version=f"LocalKey {__version__} (Chipper 1.1)"
     )
     parser.add_argument(
         "--min-bits", type=float, default=60, help="ambang minimum (default 60)"
@@ -61,6 +69,10 @@ def build_parser() -> argparse.ArgumentParser:
     group = rand.add_mutually_exclusive_group()
     group.add_argument("--no-require", action="store_true")
     group.add_argument("--require-class", action="append", choices=tuple(CLASSES))
+    for kind in ("min", "max", "exact"):
+        rand.add_argument(
+            f"--{kind}-class", action="append", default=[], metavar="NAME=N"
+        )
     rand.add_argument("--alphabet")
     rand.add_argument("--forbid", default="")
     phrase.add_argument("--wordlist", default="eff")
@@ -70,6 +82,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     phrase.add_argument("--max-output-length", type=int)
     return parser
+
+
+def class_limits(a: argparse.Namespace) -> tuple[ClassLimit, ...]:
+    values: dict[str, dict[str, int]] = {}
+    for kind in ("min", "max", "exact"):
+        for raw in getattr(a, kind + "_class"):
+            name, sep, number = raw.partition("=")
+            if (
+                not sep
+                or name not in CLASSES
+                or not number.isascii()
+                or not number.isdecimal()
+                or len(number.lstrip("0")) > 3
+            ):
+                raise InvalidPolicy(
+                    "Kuota kelas tidak valid.", reason_code="invalid_quota"
+                )
+            n = int(number.lstrip("0") or "0")
+            existing = values.setdefault(name, {})
+            if n > 256 or kind in existing or "exact" in existing or (
+                kind == "exact" and existing
+            ):
+                raise InvalidPolicy(
+                    "Kuota kelas tidak valid.", reason_code="invalid_quota"
+                )
+            existing[kind] = n
+    return tuple(
+        ClassLimit(
+            name,
+            value.get("exact", value.get("min", 0)),
+            value.get("exact", value.get("max")),
+        )
+        for name, value in values.items()
+    )
 
 
 def request(a: argparse.Namespace) -> RandomRequest | PhraseRequest:
@@ -95,6 +141,7 @@ def request(a: argparse.Namespace) -> RandomRequest | PhraseRequest:
         min_length=a.min_length,
         max_length=a.max_length,
         alphabet=a.alphabet,
+        class_limits=class_limits(a),
         forbidden_characters=a.forbid,
         exclude_ambiguous=a.exclude_ambiguous,
         required_classes=required,
@@ -109,13 +156,17 @@ def explain(p: GenerationPlan) -> None:
     h = p.entropy
     unit = "kata" if p.mode == "phrase" else "karakter"
     target = "-" if p.target_bits is None else f"{p.target_bits:g}"
+    margin = p.target_margin_bits
+    target_margin = "-" if margin is None else f"{margin:+.2f}"
     print(
         f"{p.mode} | {p.effective_length} {unit} | pilihan {p.pool_size}\n"
         f"Dasar {h.baseline_bits:.2f} | penalti {h.constraint_penalty_bits:.2f} | "
         f"tambahan {h.randomization_bits:.2f}\n"
         f"Entropi {h.final_bits:.2f} bit ({p.strength}) | target {target} | "
         f"ambang {p.minimum_bits:g} | "
-        f"{'diterima' if p.accepted else 'ditolak'}",
+        f"{'diterima' if p.accepted else 'ditolak'}\n"
+        f"Strategi {p.sampling_strategy} | margin minimum {p.minimum_margin_bits:+.2f} "
+        f"bit | margin target {target_margin}",
         file=sys.stderr,
     )
 
@@ -138,6 +189,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if exc.maximum_bits is not None:
             print(f"Maksimum {exc.maximum_bits:.2f} bit", file=sys.stderr)
         return 2 if isinstance(exc, InvalidPolicy) else 1
+    except ResourceError as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
     except Exception:
         print(
             "Generasi gagal. Periksa sumber acak dan berkas aplikasi.", file=sys.stderr

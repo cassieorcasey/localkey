@@ -10,7 +10,7 @@ async function read(path) {
 }
 
 export async function verify(manifest, get = read, production = true) {
-  if (manifest.version !== "1.0.0" || manifest.runtime !== runtime) throw Error("version");
+  if (manifest.version !== "1.1.0" || manifest.runtime !== runtime) throw Error("version");
   const files = new Map();
   for (const {path, size, sha256} of manifest.files) {
     if (typeof path !== "string" ||
@@ -22,7 +22,7 @@ export async function verify(manifest, get = read, production = true) {
     if (bytes.length !== size || hex !== sha256) throw Error("digest");
     files.set(path, bytes);
   }
-  for (const path of ["py/localkey/chipper_init.py","py/localkey/data/wordlists/eff.txt",
+  for (const path of ["py/localkey/chipper_init.py","py/localkey/constraints.py","py/localkey/data/wordlists/eff.txt",
     "py/localkey/data/wordlists/metadata.json","py/localkey/data/wordlists/LICENSES/EFF.txt",
     ...(production ? ["runtime/pyodide.mjs","runtime/pyodide.asm.mjs","runtime/pyodide.asm.wasm",
       "runtime/pyodide-lock.json","runtime/python_stdlib.zip","runtime/LICENSE.txt"] : [])]) {
@@ -43,7 +43,7 @@ sys.path.insert(0, "/py")
 import localkey
 from localkey.browser import dispatch
 from localkey.wordlists import load_words
-if localkey.__version__ != "1.0.0" or len(load_words()) != 7776:
+if localkey.__version__ != "1.1.0" or len(load_words()) != 7776:
     raise ImportError()`);
   dispatch?.destroy();
   dispatch = py.globals.get("dispatch");

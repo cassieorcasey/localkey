@@ -3,7 +3,10 @@
 Assume the algorithm, wordlist, rules, capitalization policy, separator
 and length are public. Only independent random choices contribute entropy.
 A statistical smoke test can detect some anomalies. It cannot certify a
-random source. Production uses secrets.SystemRandom. In Chromium the release
+random source. Production uses secrets.SystemRandom for phrase/legacy generation and
+secrets.randbelow for uniform modern random ranks. Deterministic state and
+transition caps bound constraint counting before randomness; a budget failure
+never relaxes rules or returns partial output. In Chromium the release
 test instruments Web Crypto and checks for calls during generation.
 
 The CLI writes secrets to stdout. OS clipboard history, terminal scrollback,

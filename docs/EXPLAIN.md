@@ -5,11 +5,24 @@ For every subset S of required, disjoint classes add
 (-1)^|S| × (n − sum of sizes in S)^L. The empty subset supplies the
 initial n^L term exactly once. Optional characters stay in n.
 
-The resulting integer N counts valid outputs. Each attempt has probability
-N/n^L of acceptance. Independent uniform attempts give each accepted string
-the same probability, including under the 10,000-attempt cutoff conditional
-on success. The generator returns an error at exhaustion. Per-character
-frequencies can differ after conditioning on mandatory classes.
+The inclusion-exclusion formula remains an independent oracle for required-only
+rules and the legacy generator. For general class quotas, let a_i be class size
+and c_i its count. Sum L! / product(c_i!) × product(a_i^c_i) over every feasible
+count vector with sum(c_i)=L and inclusive min/max bounds.
+
+The modern counter instead memoizes suffix states (remaining length, remaining
+minima, remaining maxima). Its recurrence is C(state) = sum_i a_i × C(child_i),
+with infeasible states zero and a valid empty suffix one. Maxima are clamped to
+remaining length. The integer total N partitions all valid strings into disjoint
+first-character blocks. A uniform rank in [0,N) is mapped to a string by subtracting
+blocks and dividing by the suffix count; this is a bijection, giving each valid
+string probability 1/N. No candidate password rejection is needed. Rank selection
+may internally reject random integers to avoid bias. Acceptance_probability=N/n^L
+is hypothetical acceptance under unconstrained sampling, not actual success rate.
+Per-character frequencies can differ under class rules.
+
+Legacy random_password still uses bounded rejection sampling, uniform conditional
+on success. Computational budget exhaustion stops modern generation without output.
 
 The report gives log2(N) bits. Penalty is log2(n^L) − log2(N). The planner
 checks each feasible length in order using unrounded values. For the default

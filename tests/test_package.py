@@ -18,6 +18,8 @@ def test_artifact(tmp_path: Path) -> None:
     subprocess.run(cmd, cwd=ROOT, check=True)
     manifest = tmp_path / "py/manifest.json"
     first = manifest.read_bytes()
+    assert json.loads(first)["version"] == "1.1.0"
+    assert (tmp_path / "py/localkey/constraints.py").is_file()
     subprocess.run(cmd, cwd=ROOT, check=True)
     assert first == manifest.read_bytes()
     for entry in json.loads(first)["files"]:

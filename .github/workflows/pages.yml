@@ -24,6 +24,9 @@ jobs:
       - run: pytest -m statistical
       - run: ruff check . && ruff format --check .
       - run: mypy src tests scripts
+      - name: Benchmark constraints (native)
+        if: matrix.python == '3.12'
+        run: python scripts/benchmark_constraints.py
       - name: Reproduce EFF derivative from source
         run: |
           curl --fail --location https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt -o "$RUNNER_TEMP/eff.txt"
@@ -40,7 +43,7 @@ jobs:
           name: packages-${{ matrix.python }}
           path: dist/
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

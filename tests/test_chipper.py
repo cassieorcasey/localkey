@@ -110,6 +110,10 @@ def test_boundary() -> None:
     assert plan(R(length=256)).entropy.possibilities.bit_length() > 1024
 
 
+def fail_rank(total: int) -> int:
+    raise RuntimeError("PRIVATE")
+
+
 class First:
     def choice(self, seq: Sequence[str]) -> str:
         return seq[0]
@@ -126,12 +130,13 @@ def test_phrase(monkeypatch: pytest.MonkeyPatch) -> None:
     assert r.value not in repr(r)
     with pytest.raises(UnsatisfiablePolicy):
         generate(P(output_max_chars=68))
+    monkeypatch.setattr(generators, "draw_rank", fail_rank)
     with pytest.raises(GenerationExhausted):
         generate(R())
 
 
 def test_custom(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(generators, "_DEFAULT_RNG", random.Random(42))
+    monkeypatch.setattr(generators, "draw_rank", random.Random(42).randrange)
     r = generate(
         R(
             alphabet="abZ2?0",
@@ -179,7 +184,7 @@ def test_no_stdout(args: str, code: int, capsys: pytest.CaptureFixture[str]) -> 
 def test_cli_failure(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(generators, "_DEFAULT_RNG", Trap())
+    monkeypatch.setattr(generators, "draw_rank", fail_rank)
     assert main(["random"]) == 3
     out, err = capsys.readouterr()
     assert not out and "PRIVATE" not in err

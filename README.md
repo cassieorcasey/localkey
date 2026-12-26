@@ -1,8 +1,8 @@
-# LocalKey · Chipper 1.0
+# LocalKey · Chipper 1.1
 
 Generate locally. Measure precisely.
 
-LocalKey 1.0.0 generates random passwords and passphrases, or previews the
+LocalKey 1.1.0 generates random passwords and passphrases, or previews the
 smallest length that meets an entropy target. The Python 3.10+ core uses
 only the standard library. The browser loads the same core through Pyodide.
 
@@ -19,14 +19,22 @@ second needs eight words (103.40 bits). Omit `--explain-only` to generate
 one secret on stdout. Terminals and clipboard managers can retain it.
 
 ```python
-from localkey import RandomRequest, PhraseRequest, plan, generate
+from localkey import ClassLimit, RandomRequest, PhraseRequest, plan, generate
 
-policy = RandomRequest(target_bits=128, max_length=32, exclude_ambiguous=True)
+policy = RandomRequest(
+    target_bits=128, max_length=32, exclude_ambiguous=True,
+    class_limits=(ClassLimit("digits", 4, 4),),
+)
 preview = plan(policy)
 assert preview.accepted
 result = generate(PhraseRequest(words=7, separator="-"))
 # Consume result.value privately. Do not log or serialize the result.
 ```
+
+Modern random mode counts constrained strings exactly and samples a uniform integer
+rank. Min/max/exact class quotas are available in the Python API and CLI;
+the web UI remains unchanged. A deterministic resource budget rejects overly
+complex policies without relaxing rules or producing partial output.
 
 Entropy describes the generator distribution under known rules. It
 cannot rate an arbitrary password or the security of an account.
@@ -54,7 +62,7 @@ workflow includes a Chromium test and deploys only after both jobs pass.
 
 [Usage](docs/USAGE.md) · [API](docs/SPEC.md) · [Math](docs/EXPLAIN.md) ·
 [Threat model](docs/THREAT_MODEL.md) · [Migration](docs/MIGRATION.md) ·
-[Changes](docs/CHANGELOG.md)
+[Changes](docs/CHANGELOG.md) · [Benchmark](docs/BENCHMARK.md)
 
 MIT code. The [adapted EFF list](src/localkey/data/wordlists/LICENSES/EFF.txt)
 is licensed separately under CC BY 4.0. Pyodide is distributed under

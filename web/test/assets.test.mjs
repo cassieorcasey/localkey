@@ -8,6 +8,8 @@ test("verify core, wordlist and license", async()=>{
   const files=await verify(manifest,get,false);
   assert.equal(files.has("py/localkey/cli.py"),false);
   assert.equal(files.has("py/localkey/generators.py"),true);
+  assert.equal(files.has("py/localkey/constraints.py"),true);
+  await assert.rejects(verify({...manifest,files:manifest.files.filter(f=>!f.path.endsWith('/constraints.py'))},get,false),/missing/);
 });
 test("reject path traversal, duplicates, version mismatch and drift",async()=>{
   const first=manifest.files[0];

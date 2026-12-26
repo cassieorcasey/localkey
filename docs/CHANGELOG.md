@@ -1,3 +1,11 @@
+# Chipper 1.1 — 1.1.0 (unreleased)
+
+- Add min/max/exact class constraints and deterministic exact integer counting.
+- Sample modern random passwords by uniform rank, preserving legacy rejection.
+- Add adaptive target diagnostics, resource caps, CLI quota flags and browser DTOs.
+- Add exhaustive bijection tests and a secret-free benchmark harness.
+- Pin the browser CI runner to Ubuntu 24.04 pending full CI verification.
+
 # Chipper 1.0 · 1.0.0 (unreleased)
 
 - Add adaptive random passwords, EFF-derived phrases and policy previews.
