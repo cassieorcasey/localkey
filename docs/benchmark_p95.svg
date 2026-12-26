@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="320" viewBox="0 0 760 320" role="img" aria-labelledby="title desc">
+  <title id="title">LocalKey native p95 latency benchmark</title>
+  <desc id="desc">Plan plus generate p95 latency in milliseconds from docs/BENCHMARK.md (CPython 3.14.7, Windows 11, 30 warm operations).</desc>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --border: #d1d9e0;
+      --text: #1f2328;
+      --muted: #59636e;
+      --track: #eff2f5;
+      --c1: #0969da;
+      --c2: #1f883d;
+      --c3: #8250df;
+      --c4: #bf8700;
+      --c5: #cf222e;
+      --c6: #57606a;
+      --c7: #9a6700;
+      --c8: #8c959f;
+      --node-bg: #f6f8fa;
+      --node-accent: #ddf4ff;
+      --node-accent-border: #54aeff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --track: #161b22;
+        --c1: #58a6ff;
+        --c2: #3fb950;
+        --c3: #bc8cff;
+        --c4: #d29922;
+        --c5: #f85149;
+        --c6: #8b949e;
+        --c7: #e3b341;
+        --c8: #6e7681;
+        --node-bg: #161b22;
+        --node-accent: #0c2d6b;
+        --node-accent-border: #388bfd;
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+</style>
+  <rect x="0.5" y="0.5" width="759" height="319" rx="8" fill="var(--bg)" stroke="var(--border)" />
+  <text x="24" y="34" font-size="15" font-weight="600" fill="var(--text)">Plan + generate latency (p95)</text>
+  <text x="24" y="54" font-size="12" fill="var(--muted)">CPython 3.14.7 · Windows 11 · 30 warm runs · source: docs/BENCHMARK.md</text>
+  <text x="736" y="34" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">lower is faster</text>
+  <line x1="408.7" y1="74" x2="408.7" y2="288" stroke="var(--muted)" stroke-dasharray="3,3" stroke-width="1" />
+  <text x="408.7" y="70" font-size="10.5" class="mono" fill="var(--muted)" text-anchor="middle">50 ms target</text>
+  
+  <text x="24" y="97" font-size="12.5" fill="var(--text)">Default length 20</text>
+  <rect x="242" y="86" width="400" height="14" rx="3" fill="var(--track)" />
+  <rect x="242" y="86" width="23.26" height="14" rx="3" fill="var(--c1)" />
+  <text x="654" y="97" font-size="12" class="mono" font-weight="600" fill="var(--text)">6.98 ms</text>
+  <text x="736" y="97" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">270 states</text>
+  <text x="24" y="131" font-size="12.5" fill="var(--text)">Adaptive target 128</text>
+  <rect x="242" y="120" width="400" height="14" rx="3" fill="var(--track)" />
+  <rect x="242" y="120" width="24.04" height="14" rx="3" fill="var(--c1)" />
+  <text x="654" y="131" font-size="12" class="mono" font-weight="600" fill="var(--text)">7.21 ms</text>
+  <text x="736" y="131" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">286 states</text>
+  <text x="24" y="165" font-size="12.5" fill="var(--text)">Length 24, digits=4, sym&lt;=3</text>
+  <rect x="242" y="154" width="400" height="14" rx="3" fill="var(--track)" />
+  <rect x="242" y="154" width="77.70" height="14" rx="3" fill="var(--c1)" />
+  <text x="654" y="165" font-size="12" class="mono" font-weight="600" fill="var(--text)">23.31 ms</text>
+  <text x="736" y="165" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">1,097 states</text>
+  <text x="24" y="199" font-size="12.5" fill="var(--text)">Adaptive 128, same quotas</text>
+  <rect x="242" y="188" width="400" height="14" rx="3" fill="var(--track)" />
+  <rect x="242" y="188" width="88.97" height="14" rx="3" fill="var(--c1)" />
+  <text x="654" y="199" font-size="12" class="mono" font-weight="600" fill="var(--text)">26.69 ms</text>
+  <text x="736" y="199" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">1,192 states</text>
+  <text x="24" y="233" font-size="12.5" fill="var(--text)">Default phrase (7 words)</text>
+  <rect x="242" y="222" width="400" height="14" rx="3" fill="var(--track)" />
+  <rect x="242" y="222" width="92.11" height="14" rx="3" fill="var(--c1)" />
+  <text x="654" y="233" font-size="12" class="mono" font-weight="600" fill="var(--text)">27.63 ms</text>
+  <text x="736" y="233" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">EFF 7,776</text>
+  <text x="24" y="267" font-size="12.5" fill="var(--text)">Required only, length 256</text>
+  <rect x="242" y="256" width="400" height="14" rx="3" fill="var(--track)" />
+  <rect x="242" y="256" width="344.13" height="14" rx="3" fill="var(--c4)" />
+  <text x="654" y="267" font-size="12" class="mono" font-weight="600" fill="var(--text)">103.24 ms</text>
+  <text x="736" y="267" font-size="11" class="mono" fill="var(--muted)" text-anchor="end">3,810 states</text>
+  <line x1="242" y1="294" x2="642" y2="294" stroke="var(--border)" stroke-width="1" />
+  <text x="242" y="309" font-size="10.5" class="mono" fill="var(--muted)">0</text>
+  <text x="342.0" y="309" font-size="10.5" class="mono" fill="var(--muted)" text-anchor="middle">30 ms</text>
+  <text x="442.0" y="309" font-size="10.5" class="mono" fill="var(--muted)" text-anchor="middle">60 ms</text>
+  <text x="542.0" y="309" font-size="10.5" class="mono" fill="var(--muted)" text-anchor="middle">90 ms</text>
+  <text x="642" y="309" font-size="10.5" class="mono" fill="var(--muted)" text-anchor="end">120 ms</text>
+</svg>
