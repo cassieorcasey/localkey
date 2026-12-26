@@ -1,7 +1,6 @@
 # LocalKey
 
-Local password and passphrase generator with exact constrained entropy accounting.  
-Zero runtime dependencies on Python 3.10+. Runs in the browser via Pyodide.
+Generate cryptographically random passwords and EFF-derived passphrases locally with exact constrained entropy accounting. Zero runtime dependencies on Python 3.10+; runs in the browser via Pyodide.
 
 [https://img.shields.io/badge/python-%3E%3D3.10-blue?style=flat-square]
 [https://img.shields.io/badge/version-1.1.0-lightgrey?style=flat-square]
@@ -14,27 +13,45 @@ Zero runtime dependencies on Python 3.10+. Runs in the browser via Pyodide.
 
 ## English
 
-LocalKey generates random passwords and EFF-derived passphrases, or previews the smallest length that satisfies an entropy target without relaxing your policy rules. The core lives in `src/localkey/` using only the Python standard library; the web interface loads the same core through Pyodide.
+### Purpose
 
-> [!NOTE]
-> Entropy describes the generator's output distribution under known policy rules. It does not evaluate an arbitrary existing password or account security.
+Most password generators approximate entropy or silently relax rules when policies get complex. LocalKey counts valid constrained strings exactly as integers, samples a uniform rank, and rejects policies that exceed a deterministic state/transition budget instead of returning partial output.
 
-### Quick start
+- **Exact accounting** — Counts valid passwords under `min`, `max`, and `exact` character-class quotas without rejection-sampling bias.
+- **Policy preview** — Calculates the shortest length that satisfies a target bit count before emitting a secret.
+- **Single core, two runtimes** — Pure Python stdlib core in `src/localkey/`; identical logic runs in the browser via Pyodide.
+
+### Installation
 
 ```sh
 python -m pip install .
+```
 
-# Preview a plan without printing a secret
+Optional clipboard support:
+
+```sh
+python -m pip install ".[clipboard]"
+```
+
+### Usage
+
+Preview a generation plan without printing a secret:
+
+```sh
 localkey --explain-only random --target-bits 128
 localkey --explain-only phrase --target-bits 100
 ```
 
-With defaults, the first plan selects **20 characters (130.93 bits)** and the second selects **8 words (103.40 bits)**. Omit `--explain-only` to write one secret to `stdout`.
+With default settings, the first plan selects **20 characters (130.93 bits)** and the second selects **8 words (103.40 bits)**. Omit `--explain-only` to write one secret to `stdout`.
 
-> [!WARNING]
-> Terminal scrollback and clipboard managers may retain secrets written to `stdout`.
+Apply explicit character-class quotas:
 
-### Python API
+```sh
+localkey --explain-only random --length 24 --min-class digits=4 --max-class symbols=3
+localkey --show-entropy random --target-bits 128 --exact-class digits=4
+```
+
+Use the Python API directly:
 
 ```python
 from localkey import ClassLimit, PhraseRequest, RandomRequest, generate, plan
@@ -52,8 +69,6 @@ result = generate(PhraseRequest(words=7, separator="-"))
 # Consume result.value privately. Do not log or serialize it.
 ```
 
-Modern random mode counts constrained strings exactly as integers and samples a uniform rank. Character-class quotas (`min`, `max`, `exact`) are supported in the Python API and CLI; a deterministic state/transition budget rejects overly complex policies instead of returning partial output.
-
 #### CLI exit codes
 
 | Code | Meaning |
@@ -63,9 +78,17 @@ Modern random mode counts constrained strings exactly as integers and samples a 
 | `2` | Invalid arguments |
 | `3` | Runtime or resource budget error |
 
+### Gotchas & Notes
+
+> [!NOTE]
+> Entropy describes the generator's output distribution under known policy rules. It does not evaluate an arbitrary existing password or overall account security.
+
+> [!WARNING]
+> Terminal scrollback and clipboard managers may retain secrets written to `stdout`.
+
 ### Performance
 
-Measured locally on CPython 3.14.7 (Windows 11, 30 warm operations per scenario). Full methodology and stress-test details live in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+Measured locally on CPython 3.14.7 (Windows 11, 30 warm operations per scenario). Full methodology and stress-test details are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 [docs/assets/benchmark-p95.svg]
 
@@ -82,6 +105,8 @@ Measured locally on CPython 3.14.7 (Windows 11, 30 warm operations per scenario)
 > The exact constraint engine trades extra CPU work on simple policies for exact uniformity under arbitrary quotas. Treat these figures as local observations rather than cross-platform guarantees.
 
 ### Development
+
+Python checks and build:
 
 ```sh
 python -m pip install -e ".[dev]"
@@ -104,6 +129,17 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web
 
 Open `http://127.0.0.1:8000` locally. Pass `--core-only` to build the Python assets without a JS runtime, or `--site` to generate a clean deployment directory.
 
+### Directory Structure
+
+```text
+localkey/
+  src/localkey/          # Pure Python core, CLI, planner, constraints, EFF wordlist
+  web/                   # Browser UI (HTML/CSS/JS), Pyodide bridge, Node tests
+  tests/                 # Unit, package, policy, and statistical uniformity tests
+  scripts/               # Web build, wordlist builder, benchmark, uniformity check
+  docs/                  # Usage, API spec, math, threat model, migration, benchmark
+```
+
 ### Documentation
 
 | Guide | Contents |
@@ -119,27 +155,45 @@ Open `http://127.0.0.1:8000` locally. Pass `--core-only` to build the Python ass
 
 ## Bahasa Indonesia
 
-LocalKey membuat kata sandi acak dan *passphrase* berbasis daftar kata EFF, atau menampilkan pratinjau panjang minimum yang memenuhi target entropi tanpa melonggarkan aturan kebijakan. Inti program berada di `src/localkey/` dan hanya memakai pustaka standar Python; antarmuka web memuat inti yang sama melalui Pyodide.
+### Tujuan
 
-> [!NOTE]
-> Entropi menggambarkan distribusi keluaran generator berdasarkan aturan yang diketahui. Angka ini tidak menilai kekuatan kata sandi lama maupun keamanan akun secara keseluruhan.
+Banyak generator kata sandi hanya memperkirakan entropi atau diam-diam melonggarkan aturan saat kebijakan makin kompleks. LocalKey menghitung string valid secara eksak sebagai bilangan bulat, mengambil sampel dari peringkat seragam (*uniform rank*), dan menolak kebijakan yang melewati batas *state/transition* deterministik alih-alih mengembalikan hasil parsial.
 
-### Mulai cepat
+- **Perhitungan eksak** — Menghitung kata sandi valid dengan kuota kelas karakter `min`, `max`, dan `exact` tanpa bias *rejection sampling*.
+- **Pratinjau kebijakan** — Menghitung panjang minimum untuk mencapai target bit sebelum mencetak kata sandi.
+- **Satu inti, dua runtime** — Inti Python murni (stdlib) di `src/localkey/`; logika yang sama berjalan di peramban melalui Pyodide.
+
+### Instalasi
 
 ```sh
 python -m pip install .
+```
 
-# Pratinjau rencana tanpa mencetak kata sandi
+Dukungan *clipboard* opsional:
+
+```sh
+python -m pip install ".[clipboard]"
+```
+
+### Penggunaan
+
+Lihat pratinjau rencana tanpa mencetak kata sandi:
+
+```sh
 localkey --explain-only random --target-bits 128
 localkey --explain-only phrase --target-bits 100
 ```
 
-Dengan pengaturan bawaan, rencana pertama memilih **20 karakter (130,93 bit)** dan rencana kedua memilih **8 kata (103,40 bit)**. Hapus `--explain-only` untuk mencetak satu hasil ke `stdout`.
+Dengan pengaturan bawaan, rencana pertama memilih **20 karakter (130,93 bit)** dan rencana kedua memilih **8 kata (103,40 bit)**. Hapus `--explain-only` untuk menulis satu hasil ke `stdout`.
 
-> [!WARNING]
-> Riwayat terminal (*scrollback*) dan pengelola *clipboard* dapat menyimpan keluaran yang dicetak ke `stdout`.
+Gunakan kuota kelas karakter eksplisit:
 
-### Python API
+```sh
+localkey --explain-only random --length 24 --min-class digits=4 --max-class symbols=3
+localkey --show-entropy random --target-bits 128 --exact-class digits=4
+```
+
+Contoh penggunaan Python API:
 
 ```python
 from localkey import ClassLimit, PhraseRequest, RandomRequest, generate, plan
@@ -157,8 +211,6 @@ result = generate(PhraseRequest(words=7, separator="-"))
 # Gunakan result.value secara privat. Jangan dicatat ke log atau diserialisasi.
 ```
 
-Mode acak modern menghitung string yang memenuhi aturan secara eksak sebagai bilangan bulat lalu mengambil sampel berdasarkan peringkat seragam (*uniform rank*). Kuota kelas karakter (`min`, `max`, `exact`) tersedia di Python API dan CLI; batas *state/transition* deterministik akan menolak kebijakan yang terlalu kompleks daripada mengembalikan hasil parsial.
-
 #### Kode keluar CLI
 
 | Kode | Arti |
@@ -167,6 +219,14 @@ Mode acak modern menghitung string yang memenuhi aturan secara eksak sebagai bil
 | `1` | Kebijakan ditolak atau tidak mungkin dipenuhi |
 | `2` | Argumen tidak valid |
 | `3` | Kesalahan runtime atau batas sumber daya terlampaui |
+
+### Catatan Penting
+
+> [!NOTE]
+> Entropi menggambarkan distribusi keluaran generator berdasarkan aturan yang diketahui. Angka ini tidak menilai kekuatan kata sandi lama maupun keamanan akun secara keseluruhan.
+
+> [!WARNING]
+> Riwayat terminal (*scrollback*) dan pengelola *clipboard* dapat menyimpan keluaran yang dicetak ke `stdout`.
 
 ### Performa
 
@@ -188,6 +248,8 @@ Diukur secara lokal pada CPython 3.14.7 (Windows 11, 30 operasi hangat per skena
 
 ### Pengembangan
 
+Pemeriksaan dan build Python:
+
 ```sh
 python -m pip install -e ".[dev]"
 pytest
@@ -208,6 +270,17 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
 Buka `http://127.0.0.1:8000` di peramban lokal. Gunakan `--core-only` untuk membangun aset Python tanpa runtime JS, atau `--site` untuk membuat direktori deployment yang bersih.
+
+### Struktur Direktori
+
+```text
+localkey/
+  src/localkey/          # Core Python murni, CLI, planner, constraints, daftar kata EFF
+  web/                   # Antarmuka browser (HTML/CSS/JS), bridge Pyodide, tes Node
+  tests/                 # Tes unit, paket, kebijakan, dan keseragaman statistik
+  scripts/               # Build web, builder daftar kata, benchmark, cek keseragaman
+  docs/                  # Penggunaan, spesifikasi API, matematika, model ancaman, migrasi
+```
 
 ### Dokumentasi
 
