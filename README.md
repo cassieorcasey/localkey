@@ -9,17 +9,17 @@ Generate cryptographically random passwords and EFF-derived passphrases locally 
 
 [English](#english) · [Bahasa Indonesia](#bahasa-indonesia)
 
----
-
 ## English
 
 ### Purpose
 
 Most password generators approximate entropy or silently relax rules when policies get complex. LocalKey counts valid constrained strings exactly as integers, samples a uniform rank, and rejects policies that exceed a deterministic state/transition budget instead of returning partial output.
 
-- **Exact accounting** — Counts valid passwords under `min`, `max`, and `exact` character-class quotas without rejection-sampling bias.
-- **Policy preview** — Calculates the shortest length that satisfies a target bit count before emitting a secret.
-- **Single core, two runtimes** — Pure Python stdlib core in `src/localkey/`; identical logic runs in the browser via Pyodide.
+| Capability | Detail |
+| :--- | :--- |
+| **Exact accounting** | Counts valid passwords under `min`, `max`, and `exact` character-class quotas without rejection-sampling bias. |
+| **Policy preview** | Calculates the shortest length that satisfies a target bit count before emitting a secret. |
+| **Single core, two runtimes** | Pure Python stdlib core in `src/localkey/`; identical logic runs in the browser via Pyodide. |
 
 ### Installation
 
@@ -72,7 +72,7 @@ result = generate(PhraseRequest(words=7, separator="-"))
 #### CLI exit codes
 
 | Code | Meaning |
-| ---: | --- |
+| ---: | :--- |
 | `0` | Success (`--explain-only` or secret written to `stdout`) |
 | `1` | Rejected or impossible policy |
 | `2` | Invalid arguments |
@@ -93,7 +93,7 @@ Measured locally on CPython 3.14.7 (Windows 11, 30 warm operations per scenario)
 [docs/assets/benchmark-p95.svg]
 
 | Scenario | Plan + generate p95 | Memo states | Result |
-| --- | ---: | ---: | --- |
+| :--- | ---: | ---: | :--- |
 | Default length 20 | 6.977 ms | 270 | accepted |
 | Adaptive target 128 | 7.211 ms | 286 | accepted |
 | Length 24, digits=4, symbols<=3 | 23.309 ms | 1,097 | accepted |
@@ -143,7 +143,7 @@ localkey/
 ### Documentation
 
 | Guide | Contents |
-| --- | --- |
+| :--- | :--- |
 | [`docs/USAGE.md`](docs/USAGE.md) | CLI flags, quotas, and exit codes |
 | [`docs/SPEC.md`](docs/SPEC.md) | Public Python API specification |
 | [`docs/EXPLAIN.md`](docs/EXPLAIN.md) | Exact counting and entropy math |
@@ -151,17 +151,17 @@ localkey/
 | [`docs/MIGRATION.md`](docs/MIGRATION.md) | Upgrading between versions |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | Benchmark methodology and raw numbers |
 
----
-
 ## Bahasa Indonesia
 
 ### Tujuan
 
 Banyak generator kata sandi hanya memperkirakan entropi atau diam-diam melonggarkan aturan saat kebijakan makin kompleks. LocalKey menghitung string valid secara eksak sebagai bilangan bulat, mengambil sampel dari peringkat seragam (*uniform rank*), dan menolak kebijakan yang melewati batas *state/transition* deterministik alih-alih mengembalikan hasil parsial.
 
-- **Perhitungan eksak** — Menghitung kata sandi valid dengan kuota kelas karakter `min`, `max`, dan `exact` tanpa bias *rejection sampling*.
-- **Pratinjau kebijakan** — Menghitung panjang minimum untuk mencapai target bit sebelum mencetak kata sandi.
-- **Satu inti, dua runtime** — Inti Python murni (stdlib) di `src/localkey/`; logika yang sama berjalan di peramban melalui Pyodide.
+| Kemampuan | Detail |
+| :--- | :--- |
+| **Perhitungan eksak** | Menghitung kata sandi valid dengan kuota kelas karakter `min`, `max`, dan `exact` tanpa bias *rejection sampling*. |
+| **Pratinjau kebijakan** | Menghitung panjang minimum untuk mencapai target bit sebelum mencetak kata sandi. |
+| **Satu inti, dua runtime** | Inti Python murni (stdlib) di `src/localkey/`; logika yang sama berjalan di peramban melalui Pyodide. |
 
 ### Instalasi
 
@@ -214,7 +214,7 @@ result = generate(PhraseRequest(words=7, separator="-"))
 #### Kode keluar CLI
 
 | Kode | Arti |
-| ---: | --- |
+| ---: | :--- |
 | `0` | Berhasil (`--explain-only` atau keluaran ditulis ke `stdout`) |
 | `1` | Kebijakan ditolak atau tidak mungkin dipenuhi |
 | `2` | Argumen tidak valid |
@@ -235,7 +235,7 @@ Diukur secara lokal pada CPython 3.14.7 (Windows 11, 30 operasi hangat per skena
 [docs/assets/benchmark-p95.svg]
 
 | Skenario | Plan + generate p95 | Memo states | Hasil |
-| --- | ---: | ---: | --- |
+| :--- | ---: | ---: | :--- |
 | Default length 20 | 6.977 ms | 270 | accepted |
 | Adaptive target 128 | 7.211 ms | 286 | accepted |
 | Length 24, digits=4, symbols<=3 | 23.309 ms | 1,097 | accepted |
@@ -285,7 +285,7 @@ localkey/
 ### Dokumentasi
 
 | Panduan | Isi |
-| --- | --- |
+| :--- | :--- |
 | [`docs/USAGE.md`](docs/USAGE.md) | Opsi CLI, kuota, dan kode keluar |
 | [`docs/SPEC.md`](docs/SPEC.md) | Spesifikasi publik Python API |
 | [`docs/EXPLAIN.md`](docs/EXPLAIN.md) | Perhitungan eksak dan matematika entropi |
