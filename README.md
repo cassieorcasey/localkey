@@ -69,6 +69,15 @@ Measured locally on CPython 3.14.7 (Windows 11, 30 warm operations per scenario)
 
 [docs/assets/benchmark-p95.svg]
 
+| Scenario | Plan + generate p95 | Memo states | Result |
+| --- | ---: | ---: | --- |
+| Default length 20 | 6.977 ms | 270 | accepted |
+| Adaptive target 128 | 7.211 ms | 286 | accepted |
+| Length 24, digits=4, symbols<=3 | 23.309 ms | 1,097 | accepted |
+| Adaptive 128, same quotas | 26.690 ms | 1,192 | accepted |
+| Default phrase (7 words) | 27.632 ms | n/a | accepted |
+| Required only, length 256 | 103.238 ms | 3,810 | accepted |
+
 > [!IMPORTANT]
 > The exact constraint engine trades extra CPU work on simple policies for exact uniformity under arbitrary quotas. Treat these figures as local observations rather than cross-platform guarantees.
 
@@ -164,6 +173,15 @@ Mode acak modern menghitung string yang memenuhi aturan secara eksak sebagai bil
 Diukur secara lokal pada CPython 3.14.7 (Windows 11, 30 operasi hangat per skenario). Metodologi lengkap dan uji beban tersedia di [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 [docs/assets/benchmark-p95.svg]
+
+| Skenario | Plan + generate p95 | Memo states | Hasil |
+| --- | ---: | ---: | --- |
+| Default length 20 | 6.977 ms | 270 | accepted |
+| Adaptive target 128 | 7.211 ms | 286 | accepted |
+| Length 24, digits=4, symbols<=3 | 23.309 ms | 1,097 | accepted |
+| Adaptive 128, same quotas | 26.690 ms | 1,192 | accepted |
+| Default phrase (7 words) | 27.632 ms | n/a | accepted |
+| Required only, length 256 | 103.238 ms | 3,810 | accepted |
 
 > [!IMPORTANT]
 > Mesin penghitung eksak membutuhkan sedikit komputasi ekstra pada kebijakan sederhana demi keseragaman yang tepat di bawah kuota apa pun. Angka ini adalah observasi lokal, bukan jaminan lintas platform.
