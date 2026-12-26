@@ -195,13 +195,14 @@ def test_browser_limits() -> None:
     value = result["value"]
     assert isinstance(value, str)
     assert sum(c.isdigit() for c in value) == 4
-    for malformed in [
+    malformed_payloads: list[object] = [
         None,
         {},
         [dict(name="digits", min_count=True)],
         [dict(name="digits", extra=1)],
         [dict(min_count=1)],
-    ]:
+    ]
+    for malformed in malformed_payloads:
         response = dispatch(
             json.dumps(dict(mode="random", class_limits=malformed)), True
         )
